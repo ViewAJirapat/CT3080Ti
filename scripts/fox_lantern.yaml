@@ -1,0 +1,46 @@
+# Written by qwen2.5-coder:14b from a one-sentence story, then lightly edited.
+title: Fox and Lantern Adventure
+logline: A lost fox follows fireflies in a snowy forest to find her way home.
+style: anime screenshot, 2d anime cartoon, flat color, cel shading
+negative: ''
+characters:
+- id: fox
+  name: Snowy Fox
+  look: no humans, fox, solo, white fur, brown eyes, blue lantern, small, cute
+  reference: null
+shots:
+- id: '1'
+  characters:
+  - fox
+  image: running, snowy forest, night, moonlight, close-up
+  motion: The small fox runs through a snowy forest at night, her blue lantern swinging from a string behind her.
+  sound: snow crunching, lantern jingling, howling wind
+  seconds: 4.0
+- id: '2'
+  characters:
+  - fox
+  image: standing, following fireflies, glowing blue, medium shot
+  motion: The fox stops and watches as fireflies dance around her, their light leading the way.
+  sound: fireflies buzzing, soft chirping, lantern flickering
+  seconds: 4.0
+- id: '3'
+  characters:
+  - fox
+  image: sitting, inside a cozy den, warm light, smiling, happy, close-up
+  motion: The little fox sits inside her cozy den, smiling happily as warm light flickers. Her tail wags.
+  sound: soft snuggling, soft purring, lantern glowing dimly
+  seconds: 4.0
+music:
+  prompt: Gentle magical orchestral score for an anime short, instrumental, no vocals. Soft celesta and harp, building
+    wonder, warm happy ending.
+  bpm: 60
+  key: D minor
+  volume: 0.5
+  enabled: true
+settings:
+  width: 768
+  height: 512
+  seed: 3080
+  character_weight: 0.45
+  title_card: true
+  hd: false

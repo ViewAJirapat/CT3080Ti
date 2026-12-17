@@ -1,0 +1,52 @@
+# The cat cartoon from cartoons/cat_sword_demon, as a script for the app.
+title: The Cat and the Sword
+logline: A small orange tabby cat finds a legendary sword in forest ruins and uses it to defeat a demon.
+style: anime screenshot, 2d anime cartoon, flat color, cel shading
+
+characters:
+  - id: cat
+    name: Cat hero
+    look: no humans, cat, solo, orange tabby cat, green eyes, red scarf, four legs
+
+shots:
+  - id: "1"
+    characters: [cat]
+    image: sitting, ancient forest ruins, moss-covered stone pillars, mist, dusk, god rays, wide shot, scenery
+    motion: A small orange tabby cat with a red scarf sits among mossy ancient stone ruins at dusk and looks around curiously. Fog drifts slowly across the ground, golden light rays shimmer.
+    sound: gentle forest ambience at dusk, soft wind through ruins, distant birds
+  - id: "2"
+    characters: [cat]
+    image: sitting on the ground, looking up in awe, a sword in the stone, sword planted vertically in a mossy boulder, glowing golden blade, light rays from above, forest ruins, medium shot
+    motion: The cat looks up in awe at a glowing golden sword stuck in a mossy boulder. The sword's glow pulses brighter, sparkles rise, the cat's ears twitch.
+    sound: magical shimmering chimes, sparkling twinkle, glowing hum rising
+  - id: "3"
+    characters: [cat]
+    image: sword held horizontally in mouth, mouth hold, golden glowing sword, standing on mossy boulder, burst of golden light, sparkles, close-up
+    motion: The cat holds a glowing golden sword sideways in its mouth. The sword flares with golden light, sparkles burst outward, the red scarf blows in the wind.
+    sound: metal sword ringing, magical power surge, sparkling burst
+  - id: "4"
+    image: no humans, giant demon, monster, shadow demon, curved horns, glowing red eyes, dark smoke, rising from dark portal, ancient ruins, night, red glow, wide shot, from below
+    motion: A giant horned shadow demon with glowing red eyes rises slowly from a glowing red portal above the ruins. Dark smoke swirls, red lightning crackles.
+    sound: deep demonic rumble, ominous low growl, crackling electricity
+  - id: "5"
+    characters: [cat]
+    image: running fast, charging forward, sword held in mouth, golden glowing sword, speed lines, dark ruins at night, red glow, sparks, from front, action shot
+    motion: The cat leaps toward the camera carrying a glowing golden sword in its mouth. The blade streaks with light, speed lines rush past, sparks fly.
+    sound: fast whoosh, leaping jump, sword swing swoosh, sparks
+  - id: "6"
+    image: no humans, giant horned shadow demon, glowing red eyes, a huge golden sword slash cutting across the demon, golden light arc, sparks, burst of light, ruins at night
+    motion: A giant glowing golden sword slashes down across a huge horned shadow demon. A burst of golden light explodes, sparks scatter, the demon recoils.
+    sound: huge explosion, sword slash impact, metallic clang, magical blast
+  - id: "7"
+    characters: [cat]
+    image: sitting proudly on a rock, holding sword in mouth, golden sword, sunrise, glowing particles floating, forest ruins, wide shot, scenery
+    motion: The cat sits proudly on a rock holding a golden sword in its mouth at sunrise. Glowing particles drift upward, warm light spreads.
+    sound: calm morning breeze, birds chirping, soft magical twinkle
+
+music:
+  prompt: >-
+    Epic orchestral fantasy film score for an anime adventure short, instrumental, no vocals.
+    Starts soft and mysterious with harp and flute, swells into magical wonder, turns dark with low brass
+    and timpani, erupts into a fast heroic battle with taiko drums and soaring brass, ends with a triumphant fanfare.
+  bpm: 110
+  key: D minor
