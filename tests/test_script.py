@@ -53,3 +53,10 @@ def test_still_adds_ipadapter_only_with_ref():
     assert "44" not in wf and wf[out]["class_type"] == "SaveImage"
     wf, _ = workflows.still("p", "n", 1024, 1024, 1, "x", ref_image="r.png", ref_weight=0.3)
     assert wf["5"]["inputs"]["model"] == ["44", 0] and wf["44"]["inputs"]["weight"] == 0.3
+
+
+def test_shot_seed_optional_and_not_dumped_when_empty():
+    s = script.load(SAMPLE)
+    assert s.shots[0].seed is None and "seed: null" not in script.dump(s)
+    s.shots[0].seed = 7
+    assert script.load(script.dump(s)).shots[0].seed == 7

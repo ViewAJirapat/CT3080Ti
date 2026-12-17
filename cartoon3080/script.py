@@ -34,6 +34,9 @@ class Shot(BaseModel):
     motion: str = Field(description="One or two plain sentences describing the motion for the video model.")
     sound: str = Field(default="", description="Sound effects for this shot, comma separated.")
     seconds: float = Field(default=4.0, ge=1.0, le=10.0)
+    seed: int | None = Field(default=None, description="Keyframe seed for this shot. Change it to get a new take; "
+                             "empty uses the script seed.")
+    negative: str = Field(default="", description="Extra things to keep out of this shot's keyframe.")
 
     @property
     def frames(self) -> int:
@@ -103,5 +106,5 @@ def load(text_or_path: str | Path) -> Script:
 
 
 def dump(script: Script) -> str:
-    data = script.model_dump(exclude_defaults=False)
+    data = script.model_dump(exclude_none=True)
     return yaml.safe_dump(data, sort_keys=False, allow_unicode=True, width=110)

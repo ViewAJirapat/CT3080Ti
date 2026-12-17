@@ -1,0 +1,54 @@
+# Story -> script by qwen2.5-coder:14b (25 s), then edited: the robot's look, shot settings and the music arc.
+# Story: A little rusty robot gardener lives alone on a rooftop in a gray, dusty city. One day it finds the last
+# seed left in the city, plants it in a cracked teacup, and shields it from a violent storm with its own body.
+# In the morning the seed sprouts, and by spring a giant glowing flower blooms over the rooftop, bringing color
+# and butterflies back to the city.
+title: The Robot Gardener
+logline: A lonely little robot plants the last seed in a gray city.
+style: anime screenshot, 2d anime cartoon, flat color, cel shading
+
+characters:
+  - id: robot
+    name: Robot Gardener
+    look: no humans, robot, solo, small round robot, rusty orange metal body, big round glowing blue eyes, green goggles on head, green gardening gloves, short stubby legs
+
+shots:
+  - id: "1"
+    characters: [robot]
+    image: standing alone, looking at the city, empty rooftop, gray dusty city skyline, smog, overcast, muted colors, wide shot
+    motion: A small rusty robot stands alone on an empty rooftop, slowly turning its head to look over the gray, dusty city. Dust drifts in the wind.
+    sound: wind blowing dust, rusty metal creak, distant city hum
+  - id: "2"
+    characters: [robot]
+    image: kneeling, putting a tiny glowing seed into a small cracked teacup on the ground, gray concrete rooftop, gray dusty city in background, overcast, muted colors, medium shot
+    motion: The little robot kneels and gently places a tiny glowing seed into the soil of a cracked teacup. Its blue eyes blink softly.
+    sound: soft soil rustle, small metal clink, gentle chime
+  - id: "3"
+    characters: [robot]
+    image: hunched over a cracked teacup, shielding it with its body, night, heavy rain, storm, lightning, dark clouds, rooftop, medium shot
+    motion: In a violent night storm, the robot hunches over the teacup to shield it as heavy rain lashes down and lightning flashes across the sky.
+    sound: heavy rain, rolling thunder, wind gusts, rain hitting metal
+  - id: "4"
+    characters: [robot]
+    image: upper body, close-up, holding teacup with both hands, cracked teacup, sprout, two leaves, sprouting from teacup, looking at object, smile, morning, sunlight, gray rooftop, gray city background, muted background
+    seed: 65
+    negative: tea, drink, drinking, bush, tree, forest, potted plant
+    motion: In the morning sun, the little robot holds out the cracked teacup and gazes at the tiny green sprout growing in it. The two small leaves sway gently and its eyes glow brighter.
+    sound: water dripping, birds chirping, soft magical twinkle
+  - id: "5"
+    image: no humans, a giant glowing flower towering over a city rooftop, huge pink and gold petals, glowing pollen, many colorful butterflies, blue spring sky, from below, wide shot, scenery
+    motion: A giant glowing flower slowly opens its huge petals over the rooftop. Glowing pollen floats up and colorful butterflies flutter around it.
+    sound: gentle magical shimmer, soft whoosh of petals opening, fluttering wings
+  - id: "6"
+    characters: [robot]
+    image: standing, looking up, arms raised in joy, colorful butterflies around, giant flower petals above, colorful city in spring, flowers, bright sunlight, wide shot
+    motion: The little robot raises its arms in joy as butterflies circle around it and the city below fills with color in the spring sunlight.
+    sound: cheerful birds, fluttering wings, light breeze
+
+music:
+  prompt: >-
+    Heartwarming orchestral anime film score, instrumental, no vocals. Starts lonely and quiet with a solo music box
+    and soft piano, grows tender with strings, turns tense and dramatic with timpani and low strings for a storm,
+    then blossoms into a bright, uplifting finale with full orchestra, flutes and bells.
+  bpm: 92
+  key: D major

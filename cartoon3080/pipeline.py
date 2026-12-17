@@ -130,8 +130,8 @@ class Renderer:
         looks = [self.s.character(c).look for c in shot.characters]
         prompt = ", ".join(x for x in [self.s.style, *looks, shot.image] if x)
         ref = refs.get(shot.characters[0]) if shot.characters else None
-        neg = ", ".join(x for x in (W.NEGATIVE, self.s.negative, W.PLAIN_BG if ref else "") if x)
-        seed = st.seed + 1000 * (i + 1)
+        neg = ", ".join(x for x in (W.NEGATIVE, self.s.negative, W.PLAIN_BG if ref else "", shot.negative) if x)
+        seed = shot.seed if shot.seed is not None else st.seed + 1000 * (i + 1)
         h = _hash(["kf", W.CKPT, prompt, neg, kw, kh, seed, ref[1] if ref else None, st.character_weight if ref else None])
         dest = self.dir / "keyframes" / f"{shot.id}.png"
         if self._cached(f"kf:{shot.id}", dest, h):
