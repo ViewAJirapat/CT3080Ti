@@ -15,10 +15,17 @@ MMA = "mmaudio_large_44k_v2_fp16.safetensors"
 MMA_VAE, MMA_SYNC, MMA_CLIP = ("mmaudio_vae_44k_fp16.safetensors", "mmaudio_synchformer_fp16.safetensors",
                                "apple_DFN5B-CLIP-ViT-H-14-384_fp16.safetensors")
 UPSCALER = "4x-AnimeSharp.pth"
+H3_UNET = "minimax_h3_fl2va_pruned_w6a8.safetensors"
+H3_LORA = "minimax_h3_fl2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors"
+H3_CLIP = "MiniMax-H3-TextEncoder-Qwen3VL-32B-abliterated-11.5G_vis.gguf"
+H3_VAE = "minimax_h3_video_vae_int8_convrot.safetensors"
 
 REQUIRED_NODES = {"CheckpointLoaderSimple", "IPAdapterAdvanced", "IPAdapterModelLoader", "LTXVImgToVideo",
                   "VHS_VideoCombine", "VHS_LoadVideo", "TextEncodeAceStepAudio1.5", "MMAudioSampler",
                   "ImageUpscaleWithModel", "SaveAudioAdvanced"}
+H3_NODES = {"CLIPLoaderGGUF", "MiniMaxH3ImageToVideo", "MiniMaxH3SigmaShift"}
+H3_FILES = [("UNETLoader", "unet_name", H3_UNET), ("LoraLoaderModelOnly", "lora_name", H3_LORA),
+            ("CLIPLoaderGGUF", "clip_name", H3_CLIP), ("VAELoader", "vae_name", H3_VAE)]
 
 QUALITY = "masterpiece, best quality, "
 NEGATIVE = ("worst quality, low quality, lowres, blurry, jpeg artifacts, watermark, text, signature, "
@@ -36,6 +43,13 @@ SFX_NEG = "music, speech, talking, voice, singing"
 LTX_STYLE = (" 2D hand-drawn anime cel animation, flat cel shading, flat colors, crisp clean black lineart, "
              "sharp outlines, traditional animation.")
 LTX_IMG_COMPRESSION = 20
+# H3 redraws the scene if the prompt does not pin it down (docs/quality.md), so every shot asks to keep the keyframe.
+H3_PROMPT = ("One continuous shot that opens exactly on <Picture 1>. The place, background, lighting, colors and character "
+             "design stay exactly as in <Picture 1> for the whole shot; nothing new appears in the background. "
+             "{motion}{style}")
+H3_END_PROMPT = ("One continuous shot that opens exactly on <Picture 1> and ends exactly on <Picture 2>. The place, camera and "
+                 "character design stay the same for the whole shot; only what is described here moves or changes. "
+                 "{motion}{style}")
 
 # SDXL-friendly sizes (~1 MP) for keyframes; the closest aspect ratio is used.
 SDXL_SIZES = [(1024, 1024), (1152, 896), (896, 1152), (1216, 832), (832, 1216), (1344, 768), (768, 1344),
@@ -98,6 +112,48 @@ def animate(image: str, prompt: str, seed: int, width: int, height: int, frames:
                "save_metadata": False, "trim_to_audio": False, "pingpong": False, "save_output": True}},
     }
     return wf, "13"
+
+
+def missing(info: dict, engine: str) -> list[str]:
+    """Nodes and model files this engine needs that ComfyUI does not have. `info` is ComfyUI's /object_info."""
+    out = sorted((REQUIRED_NODES | (H3_NODES if engine == "h3" else set())) - set(info))
+    for node, field, name in H3_FILES if engine == "h3" else []:
+        if node in info:
+            spec = info[node]["input"]["required"][field]
+            files = spec[0] if isinstance(spec[0], list) else spec[1].get("options", [])
+            if name not in files:
+                out.append(name)
+    return out
+
+
+def animate_h3(image: str, prompt: str, seed: int, width: int, height: int, frames: int, prefix: str,
+               end_image: str | None = None) -> tuple[dict, str]:
+    """MiniMax H3 image-to-video with the 4-step turbo LoRA. Its own soundtrack is dropped: MMAudio makes the effects."""
+    text = (H3_END_PROMPT if end_image else H3_PROMPT).format(motion=prompt.strip(), style=LTX_STYLE)
+    wf = {
+        "1": {"class_type": "UNETLoader", "inputs": {"unet_name": H3_UNET, "weight_dtype": "default"}},
+        "2": {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["1", 0], "lora_name": H3_LORA, "strength_model": 1.0}},
+        "3": {"class_type": "MiniMaxH3SigmaShift", "inputs": {"model": ["2", 0], "shift_video": 12.0, "shift_audio": 3.0}},
+        "4": {"class_type": "CLIPLoaderGGUF", "inputs": {"clip_name": H3_CLIP, "type": "minimax"}},
+        "5": {"class_type": "VAELoader", "inputs": {"vae_name": H3_VAE}},
+        "6": {"class_type": "LoadImage", "inputs": {"image": image}},
+        "7": {"class_type": "MiniMaxH3ImageToVideo", "inputs": {"clip": ["4", 0], "vae": ["5", 0], "prompt": text,
+              "width": width, "height": height, "length": frames, "first_frame": ["6", 0]}},
+        "8": {"class_type": "BasicGuider", "inputs": {"model": ["3", 0], "conditioning": ["7", 0]}},
+        "9": {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "euler"}},
+        "10": {"class_type": "BasicScheduler", "inputs": {"model": ["3", 0], "scheduler": "simple", "steps": 4, "denoise": 1.0}},
+        "11": {"class_type": "RandomNoise", "inputs": {"noise_seed": seed}},
+        "12": {"class_type": "SamplerCustomAdvanced", "inputs": {"noise": ["11", 0], "guider": ["8", 0], "sampler": ["9", 0],
+               "sigmas": ["10", 0], "latent_image": ["7", 1]}},
+        "13": {"class_type": "VAEDecode", "inputs": {"samples": ["12", 0], "vae": ["5", 0]}},
+        "14": {"class_type": "VHS_VideoCombine", "inputs": {"images": ["13", 0], "frame_rate": 24, "loop_count": 0,
+               "filename_prefix": prefix, "format": "video/h264-mp4", "pix_fmt": "yuv420p", "crf": 17,
+               "save_metadata": False, "trim_to_audio": False, "pingpong": False, "save_output": True}},
+    }
+    if end_image:
+        wf["15"] = {"class_type": "LoadImage", "inputs": {"image": end_image}}
+        wf["7"]["inputs"]["last_frame"] = ["15", 0]
+    return wf, "14"
 
 
 def music_lyrics(n_sections: int = 5) -> str:

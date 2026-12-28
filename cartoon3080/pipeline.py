@@ -60,6 +60,9 @@ class Renderer:
         self.status = Status()
         self.state_file = self.dir / "state.json"
         self.state: dict[str, str] = json.loads(self.state_file.read_text()) if self.state_file.exists() else {}
+        self.size = script.settings.video_size
+        self.hd_chunk = 25 if self.size[0] * self.size[1] <= 500_000 else 12   # frames upscaled at once (RAM)
+        self._h3_loaded = False
         self.tag = self.dir.name  # unique prefix for ComfyUI inputs/outputs
 
     # ---------- bookkeeping ----------
@@ -90,23 +93,29 @@ class Renderer:
         outs = self.comfy.run(wf, should_cancel=self.should_cancel)
         return self.comfy.download(first_file(outs, node, kind), dest)
 
+    def _own_picture(self, path: str, what: str, key: str, dest: Path) -> str:
+        """Copy a picture the script points to into the project. Returns its hash."""
+        src = Path(path)
+        if not src.is_absolute() and self.script_dir:
+            src = self.script_dir / src
+        if not src.exists():
+            raise FileNotFoundError(f"{what} not found: {src}")
+        data = src.read_bytes()
+        h = _hash(["own", hashlib.sha1(data).hexdigest()])
+        if not self._cached(key, dest, h):
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(data)
+            self._remember(key, h)
+        return h
+
     # ---------- steps ----------
     def _character(self, cid: str) -> tuple[str, str]:
         """Returns (ComfyUI input name, hash) of the character's reference image."""
         c = self.s.character(cid)
         dest = self.dir / "characters" / f"{cid}.png"
         if c.reference:
-            src = Path(c.reference)
-            if not src.is_absolute() and self.script_dir:
-                src = self.script_dir / src
-            if not src.exists():
-                raise FileNotFoundError(f"reference image for '{cid}' not found: {src}")
-            h = _hash(["ref", src.read_bytes().hex()[:4096], src.stat().st_size])
-            if not self._cached(f"char:{cid}", dest, h):
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                dest.write_bytes(src.read_bytes())
-                self._remember(f"char:{cid}", h)
-            self._update(f"Character '{cid}': using reference {src.name}", step=True)
+            h = self._own_picture(c.reference, f"reference image for '{cid}'", f"char:{cid}", dest)
+            self._update(f"Character '{cid}': using reference {Path(c.reference).name}", step=True)
         else:
             prompt = f"{self.s.style}, {c.look}, solo, full body, standing, looking at viewer, simple background, white background, clean lineart"
             params = ["char", W.CKPT, prompt, self.s.negative, self.s.settings.seed]
@@ -126,6 +135,12 @@ class Renderer:
 
     def _keyframe(self, i: int, shot, refs: dict[str, tuple[str, str]]) -> tuple[Path, str]:
         st = self.s.settings
+        if shot.keyframe:
+            dest = self.dir / "keyframes" / f"{shot.id}.png"
+            h = self._own_picture(shot.keyframe, f"keyframe for shot {shot.id}", f"kf:{shot.id}", dest)
+            self._update(f"Shot {shot.id}: using picture {Path(shot.keyframe).name}", step=True)
+            media.thumbnail(dest, self.dir / "thumbs" / f"kf_{shot.id}.jpg")
+            return dest, h
         kw, kh = W.sdxl_size(st.width, st.height)
         looks = [self.s.character(c).look for c in shot.characters]
         prompt = ", ".join(x for x in [self.s.style, *looks, shot.image] if x)
@@ -148,15 +163,33 @@ class Renderer:
     def _clip(self, i: int, shot, kf: Path, kf_hash: str) -> tuple[Path, str]:
         st = self.s.settings
         seed = st.seed + 500 + i
-        h = _hash(["clip", W.LTXV, kf_hash, shot.motion, seed, st.width, st.height, shot.frames])
+        w, h_px = self.size
+        h3 = st.engine == "h3"
+        frames = shot.h3_frames if h3 else shot.frames
+        end = self.dir / "keyframes" / f"{shot.id}_end.png" if h3 and shot.end_keyframe else None
+        if h3:
+            key = ["clip", W.H3_UNET, W.H3_LORA, W.H3_CLIP, W.H3_PROMPT, W.LTX_STYLE, kf_hash, shot.motion, seed, w, h_px, frames]
+            if end:
+                key += [W.H3_END_PROMPT, self._own_picture(shot.end_keyframe, f"end picture for shot {shot.id}",
+                                                           f"kf_end:{shot.id}", end)]
+            h = _hash(key)
+        else:
+            h = _hash(["clip", W.LTXV, kf_hash, shot.motion, seed, w, h_px, frames])
         dest = self.dir / "clips" / f"{shot.id}.mp4"
         if self._cached(f"clip:{shot.id}", dest, h):
             self._update(f"Shot {shot.id}: animation reused", step=True)
         else:
-            self._update(f"Shot {shot.id}: animating ({shot.frames} frames)")
+            self._update(f"Shot {shot.id}: animating with {'MiniMax H3' if h3 else 'LTX-Video'} ({frames} frames)")
+            if h3 and not self._h3_loaded:
+                self.comfy.free()      # H3 needs nearly all RAM and VRAM: drop the image models first
+                self._h3_loaded = True
             name = self.comfy.upload(kf, f"c3080_{self.tag}_kf_{shot.id}.png")
-            self._run(W.animate(name, shot.motion, seed, st.width, st.height, shot.frames,
-                                f"cartoon3080/{self.tag}/clip_{shot.id}"), "gifs", dest)
+            args = (name, shot.motion, seed, w, h_px, frames, f"cartoon3080/{self.tag}/clip_{shot.id}")
+            if h3:
+                wf = W.animate_h3(*args, end_image=self.comfy.upload(end, f"c3080_{self.tag}_end_{shot.id}.png") if end else None)
+            else:
+                wf = W.animate(*args)
+            self._run(wf, "gifs", dest)
             self._remember(f"clip:{shot.id}", h)
             self._update(f"Shot {shot.id}: animation done", step=True)
         return dest, h
@@ -198,11 +231,10 @@ class Renderer:
         return dest
 
     def _hd(self, silent: Path, mixwav: Path, out: Path) -> Path:
-        st = self.s.settings
         hh = 1080
-        hw = round(hh * st.width / st.height / 2) * 2
+        hw = round(hh * self.size[0] / self.size[1] / 2) * 2
         frames = media.frame_count(silent)
-        chunk = 25
+        chunk = self.hd_chunk
         n = math.ceil(frames / chunk)
         name = self.comfy.upload(silent, f"c3080_{self.tag}_silent.mp4")
         parts = []
@@ -232,9 +264,9 @@ class Renderer:
         try:
             if not self.comfy.alive():
                 raise ComfyError(f"ComfyUI is not running at {self.comfy.url}")
-            missing = W.REQUIRED_NODES - self.comfy.node_types()
+            missing = W.missing(self.comfy.object_info(), st.engine)
             if missing:
-                raise ComfyError("ComfyUI is missing nodes: " + ", ".join(sorted(missing)))
+                raise ComfyError("ComfyUI is missing: " + ", ".join(missing))
 
             self.status.stage = "characters"
             refs = {}
@@ -251,17 +283,21 @@ class Renderer:
             for i, shot in enumerate(s.shots):
                 self._check(); clips.append(self._clip(i, shot, *kfs[i]))
 
+            if self._h3_loaded:
+                self.comfy.free()      # make room for the music and sound models
+
             self.status.stage = "assembly"
             self._check()
+            w, h = self.size
             parts = [c for c, _ in clips]
             cards = self.dir / "cards"
             if st.title_card:
-                title = media.title_card(kfs[0][0], s.title, s.logline[:80] if s.logline else "", st.width, st.height, cards / "title.png")
-                end = media.title_card(kfs[-1][0], "The End", "", st.width, st.height, cards / "end.png")
-                parts = [media.still_video(title, TITLE_SECONDS, st.width, st.height, cards / "title.mp4"), *parts,
-                         media.still_video(end, END_SECONDS, st.width, st.height, cards / "end.mp4")]
+                title = media.title_card(kfs[0][0], s.title, s.logline[:80] if s.logline else "", w, h, cards / "title.png")
+                end = media.title_card(kfs[-1][0], "The End", "", w, h, cards / "end.png")
+                parts = [media.still_video(title, TITLE_SECONDS, w, h, cards / "title.mp4"), *parts,
+                         media.still_video(end, END_SECONDS, w, h, cards / "end.mp4")]
             silent = self.dir / f"{s.slug}_silent.mp4"
-            starts = media.assemble(parts, st.width, st.height, silent)
+            starts = media.assemble(parts, w, h, silent)
             clip_starts = starts[1:-1] if st.title_card else starts
             total = media.duration(silent)
             self.status.outputs["silent"] = silent.name
@@ -284,7 +320,7 @@ class Renderer:
 
             if st.hd:
                 self.status.stage = "hd"
-                self.status.total += math.ceil(media.frame_count(silent) / 25)
+                self.status.total += math.ceil(media.frame_count(silent) / self.hd_chunk)
                 hd = self._hd(silent, mixwav, self.dir / f"{s.slug}_1080p.mp4")
                 self.status.outputs["hd"] = hd.name
                 self._update("HD version ready")

@@ -1,0 +1,97 @@
+title: The Robot Gardener
+logline: A lonely little robot plants the last seed in a gray city.
+style: anime screenshot, 2d anime cartoon, flat color, cel shading
+negative: ''
+characters:
+- id: robot
+  name: Robot Gardener
+  look: no humans, robot, solo, small round robot, big round orange head, two big round blue eyes, grey ear bolts,
+    two yellow ball-tipped antennae, round orange body, round blue light on chest, grey arms, green gloves, green
+    boots
+  reference: robot_gardener/robot.png
+shots:
+- id: '1'
+  characters:
+  - robot
+  image: standing alone, looking at the city, empty rooftop, gray dusty city skyline, smog, overcast, muted colors,
+    wide shot
+  motion: The small orange robot stands alone on the empty rooftop and slowly turns its head to look over the gray
+    city, then lowers its head sadly. Its antennae sway gently. A thin haze drifts slowly far behind it; the city
+    stays clearly visible.
+  sound: wind blowing dust, rusty metal creak, distant city hum
+  seconds: 4.0
+  negative: ''
+  keyframe: robot_gardener/shot1.png
+- id: '2'
+  characters:
+  - robot
+  image: kneeling, putting a tiny glowing seed into a small cracked teacup on the ground, gray concrete rooftop,
+    gray dusty city in background, overcast, muted colors, medium shot
+  motion: The small orange robot gently lowers the tiny glowing seed from its glove into the cracked white teacup.
+    The glow settles inside the cup and the robot's blue eyes blink softly.
+  sound: soft soil rustle, small metal clink, gentle chime
+  seconds: 4.0
+  negative: ''
+  keyframe: robot_gardener/shot2.png
+- id: '3'
+  characters:
+  - robot
+  image: hunched over a cracked teacup, shielding it with its body, night, heavy rain, storm, lightning, dark clouds,
+    rooftop, medium shot
+  motion: In a night storm the small orange robot stays hunched over the cracked white teacup, holding it close
+    with both gloves to shield it. Heavy rain falls, its antennae shake in the wind and lightning flashes across
+    the sky.
+  sound: heavy rain, rolling thunder, wind gusts, rain hitting metal
+  seconds: 4.0
+  negative: ''
+  keyframe: robot_gardener/shot3.png
+- id: '4'
+  characters:
+  - robot
+  image: upper body, close-up, holding teacup with both hands, cracked teacup, sprout, two leaves, sprouting from
+    teacup, looking at object, smile, morning, sunlight, gray rooftop, gray city background, muted background
+  motion: In the warm morning sun the small orange robot holds the cracked teacup in both gloves and gazes at the
+    green sprout. The two small leaves sway gently, the robot blinks, tilts its head and smiles.
+  sound: water dripping, birds chirping, soft magical twinkle
+  seconds: 4.0
+  negative: ''
+  keyframe: robot_gardener/shot4.png
+- id: '5'
+  characters: []
+  image: no humans, a giant glowing flower towering over a city rooftop, huge pink and gold petals, glowing pollen,
+    many colorful butterflies, blue spring sky, from below, wide shot, scenery
+  motion: 'The giant pink flower bud on top of the building slowly blooms: its petals unfold outward one after another
+    until the huge flower is wide open and its golden center glows. Butterflies flutter around it and loose petals
+    drift through the air.'
+  sound: gentle magical shimmer, soft whoosh of petals opening, fluttering wings
+  seconds: 4.0
+  negative: ''
+  keyframe: robot_gardener/shot5.png
+  end_keyframe: robot_gardener/shot5_end.png
+- id: '6'
+  characters:
+  - robot
+  image: standing, looking up, arms raised in joy, colorful butterflies around, giant flower petals above, colorful
+    city in spring, flowers, bright sunlight, wide shot
+  motion: The small orange robot waves its raised arms in joy and bounces happily as butterflies circle around it
+    and pink petals drift through the spring sunlight.
+  sound: cheerful birds, fluttering wings, light breeze
+  seconds: 4.0
+  negative: ''
+  keyframe: robot_gardener/shot6.png
+music:
+  prompt: Heartwarming orchestral anime film score, instrumental, no vocals. Starts lonely and quiet with a solo
+    music box and soft piano, grows tender with strings, turns tense and dramatic with timpani and low strings for
+    a storm, then blossoms into a bright, uplifting finale with full orchestra, flutes and bells.
+  bpm: 92
+  key: D major
+  volume: 0.5
+  enabled: true
+settings:
+  engine: h3
+  width: 768
+  height: 512
+  seed: 3080
+  character_weight: 0.45
+  title_card: true
+  hd: false

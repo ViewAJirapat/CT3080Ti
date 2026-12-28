@@ -30,8 +30,45 @@ Two shots from *The Cat and the Sword*: a calm one with a glowing sword, and a f
 
 C became the default. Raising LTX's native resolution hurts this 2B model, so resolution comes from the **HD option** instead: 4x-AnimeSharp upscales and re-sharpens the lines to 1620×1080.
 
+## MiniMax H3 against LTX (2026-12-28)
+
+One shot, *The Robot Gardener* shot 4, from the same keyframe. H3 runs as the pruned w6a8 model with the 4-step turbo LoRA (euler, shift 12/3), the uncensored Qwen3-VL-32B GGUF encoder and 107 frames. **Edge kept** here is the mean absolute pixel difference between neighbors, divided by the first frame's, so it is not comparable with the table above.
+
+| Variant | Edge kept, worst frame | Time | Look |
+|---|---|---|---|
+| LTX, 768×512 | 0.87 | about 1 min | The raised hand melts into a plant and the robot grows a mouth. |
+| H3, 768×512 | 0.95 | 360 s | The hand moves down to hold the cup, the face holds, the sprout grows. |
+| H3, 1152×768 | (scene changed) | 322 s | Sharper, but the gray rooftop turns into a garden. |
+| **H3, 1152×768, keep-the-keyframe prompt** | **0.97** | 414 s | **Same seed: the rooftop stays and the robot stays on-model.** |
+
+- H3 fills in whatever the prompt leaves open. `H3_PROMPT` in `workflows.py` tells every shot to keep the place, light and design of the keyframe, which fixed the garden.
+- It still adds light effects that the motion text mentions ("morning sun", "eyes glow brighter"). Leave such words out for a flatter shot.
+- Peak use was 11.6 GB VRAM and 31.0 GB RAM for the whole PC, so the renderer unloads the image models before H3 and unloads H3 before the sound models.
+- A second render through the app (shots 3 and 4, other seeds) kept both scenes and the robot intact. The storm shot was clean; the teacup shot gained steam from the cup and a small antenna, so H3 can still invent details.
+- The full six-shot cartoon was then rendered from the same keyframes as the LTX version (34 min, about 5 min per shot). H3 was better in every shot: LTX left the seed in the robot's hand, lost the butterflies and the lightning, and pushed the raised hands out of frame. H3's own flaws: the dust in shot 1 grows into thick clouds, and the flower in shot 5 changes shape as it opens.
+- The table is one shot with one seed. The normal (not uncensored) encoder was not compared.
+
 ## Not applicable here, or not tried
 
 - **Steps 25–30, the `beta` scheduler, flow shift 3–5:** these are for full (non-distilled) DiT models such as Wan. The distilled LTX model uses a fixed 8-step sigma schedule; more steps would need the full LTX model, which is not installed.
 - **TeaCache:** not used.
-- **Switching video models:** Wan 2.2 TI2V 5B (720p, flow matching, 3D VAE) fits 12 GB and might keep lines better at higher resolution. It is a ~10 GB download and has not been tested.
+- **Wan 2.2:** not tested. MiniMax H3 was tried instead (above).
+
+## Keeping a character identical (2026-12-28)
+
+The Robot Gardener looked like a different robot in every shot. What was tried on its five robot shots:
+
+- **Reference weight, wording and seeds** (noobIPA 0.45 to 0.8): closer, but the face still changed from picture to picture. Vague or
+  doubled features drift most: "goggles on head" kept turning into extra eyes. Simple shapes and one clear color per part hold best.
+- **Draw the character, then blend** (what the final version uses): paint it from fixed shapes in each pose, place it on a background
+  drawn without characters, then redraw the whole picture lightly (image-to-image). A denoise of 0.35 keeps the design; 0.55 already
+  rubs out small parts such as the ear bolts.
+- H3 kept the design through every clip, including a turn to the side, with small inventions (a backpack appears in shot 1).
+
+Use such pictures with `shots[].keyframe`; see `scripts/robot_gardener_h3.yaml`.
+
+## Shots where something changes (2026-12-28)
+
+H3 starts from the keyframe, so a keyframe that already shows the result leaves it nothing to do: asked to "open" an open flower, it
+curled the petals shut. Make the keyframe the *start* (a closed bud) and give the result as `shots[].end_keyframe` (the open flower).
+Build one picture from the other so everything else matches. The flower then bloomed cleanly on the first try.

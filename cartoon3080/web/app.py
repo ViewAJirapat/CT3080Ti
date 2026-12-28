@@ -154,10 +154,13 @@ def _parse(text: str) -> Script:
 
 
 def _summary(s: Script) -> dict:
-    secs = sum(sh.frames for sh in s.shots) / 25
-    return {"title": s.title, "shots": len(s.shots), "characters": [c.id for c in s.characters],
+    engine = s.settings.engine
+    secs = sum(sh.clip_seconds(engine) for sh in s.shots)
+    per_shot, hd = (6.5, 7) if engine == "h3" else (1.3, 4)      # minutes, measured on an RTX 3080 Ti
+    per_shot += hd if s.settings.hd else 0
+    return {"title": s.title, "shots": len(s.shots), "characters": [c.id for c in s.characters], "engine": engine,
             "seconds": round(secs + (4.5 if s.settings.title_card else 0) - 0.4 * len(s.shots), 1),
-            "minutes_estimate": round(1 + len(s.shots) * 1.3 + (len(s.shots) * 4 if s.settings.hd else 0))}
+            "minutes_estimate": round(1 + len(s.shots) * per_shot)}
 
 
 @app.post("/api/validate")

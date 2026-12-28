@@ -18,6 +18,7 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("render", help="render a script file")
     r.add_argument("script", type=Path)
     r.add_argument("--hd", action="store_true")
+    r.add_argument("--engine", choices=["ltx", "h3"], help="video model (default: what the script says)")
     s = sub.add_parser("write", help="write a script from a story with the local LLM")
     s.add_argument("story")
     s.add_argument("--shots", type=int, default=6)
@@ -46,6 +47,8 @@ def main(argv: list[str] | None = None) -> int:
     script = load(a.script)
     if a.hd:
         script.settings.hd = True
+    if a.engine:
+        script.settings.engine = a.engine
     pdir = settings.projects_dir / f"{time.strftime('%Y%m%d-%H%M%S')}_{script.slug}"
     status = Renderer(script, pdir, ComfyClient(settings.comfy_url),
                       on_update=lambda st: print(f"[{st.done}/{st.total}] {st.message}", flush=True) if st.message else None,

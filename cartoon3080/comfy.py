@@ -30,8 +30,9 @@ class ComfyClient:
         except httpx.HTTPError:
             return False
 
-    def node_types(self) -> set[str]:
-        return set(self.http.get("/object_info", timeout=60).json())
+    def object_info(self) -> dict:
+        """Every node ComfyUI has, with its inputs (model inputs list the installed files)."""
+        return self.http.get("/object_info", timeout=60).json()
 
     def free(self) -> None:
         """Unload models from VRAM (e.g. before the LLM runs)."""

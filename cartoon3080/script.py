@@ -3,11 +3,15 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Literal
 
 import yaml
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 FPS = 25
+H3_FPS = 24
+
+Engine = Literal["ltx", "h3"]   # LTX-Video 2B (fast) or MiniMax H3 (slower, better motion)
 
 
 class Character(BaseModel):
@@ -37,11 +41,24 @@ class Shot(BaseModel):
     seed: int | None = Field(default=None, description="Keyframe seed for this shot. Change it to get a new take; "
                              "empty uses the script seed.")
     negative: str = Field(default="", description="Extra things to keep out of this shot's keyframe.")
+    keyframe: str | None = Field(default=None, description="Optional path to your own picture for this shot. "
+                                 "It is used as is; `image`, `seed` and `negative` are then ignored.")
+    end_keyframe: str | None = Field(default=None, description="Optional path to a picture the shot ends on, e.g. an open "
+                                     "flower when the keyframe is a bud. Only the 'h3' engine uses it.")
 
     @property
     def frames(self) -> int:
         """LTX-Video needs 8k+1 frames."""
         return max(9, round(self.seconds * FPS / 8) * 8 + 1)
+
+    @property
+    def h3_frames(self) -> int:
+        """MiniMax H3 needs 17k+5 frames at 24 fps; round up like its ComfyUI node does."""
+        n = max(5, round(self.seconds * H3_FPS))
+        return n + (5 - n) % 17
+
+    def clip_seconds(self, engine: Engine) -> float:
+        return self.h3_frames / H3_FPS if engine == "h3" else self.frames / FPS
 
 
 class Music(BaseModel):
@@ -54,6 +71,8 @@ class Music(BaseModel):
 
 
 class Settings(BaseModel):
+    engine: Engine = Field(default="ltx", description="Video model that animates the keyframes: 'ltx' is fast, "
+                           "'h3' (MiniMax H3) moves better but takes about 6 min per shot.")
     width: int = 768
     height: int = 512
     seed: int = 3080
@@ -61,6 +80,18 @@ class Settings(BaseModel):
                                      description="How strongly the character reference is applied (noobIPA).")
     title_card: bool = True
     hd: bool = Field(default=False, description="Also make a 1620x1080 version (slow: ~20 min per 30 s).")
+
+    @property
+    def video_size(self) -> tuple[int, int]:
+        """Size of the clips and the finished video. H3 keeps the aspect ratio but draws at its own native size."""
+        return h3_size(self.width, self.height) if self.engine == "h3" else (self.width, self.height)
+
+
+def h3_size(width: int, height: int) -> tuple[int, int]:
+    """MiniMax H3's native canvas: 768 px short edge, at most 768x1344 pixels, multiples of 32."""
+    k = 768 / min(width, height)
+    k = min(k, (768 * 1344 / (width * height)) ** 0.5)
+    return round(width * k / 32) * 32, round(height * k / 32) * 32
 
 
 class Script(BaseModel):

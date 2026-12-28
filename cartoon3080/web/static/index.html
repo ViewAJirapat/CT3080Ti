@@ -35,6 +35,8 @@
   #yaml { min-height: 420px; font: 12.5px/1.45 Consolas, "Cascadia Mono", monospace; white-space: pre; }
   .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
   .row label { color: var(--dim); font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .row label.grow { min-width: 0; white-space: nowrap; }
+  .row label.grow select { min-width: 0; }
   button.btn { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
                padding: 7px 14px; font: inherit; cursor: pointer; }
   button.btn:hover { border-color: #444b57; }
@@ -112,6 +114,12 @@
       </div>
       <div style="margin-top:10px"><textarea id="yaml" spellcheck="false" placeholder="title: …&#10;characters: …&#10;shots: …"></textarea></div>
       <div id="summary" class="note"></div>
+      <div class="row">
+        <label class="grow">Animate with <select id="engine" class="grow">
+          <option value="ltx">LTX-Video (fast)</option>
+          <option value="h3">MiniMax H3 (better motion, much slower)</option>
+        </select></label>
+      </div>
       <div class="row">
         <label><input type="checkbox" id="hd"> Also make a 1080p HD version (slow)</label>
         <span class="grow"></span>
@@ -234,6 +242,7 @@ async function validate() {
   if (!text.trim()) { $("summary").textContent = ""; return false; }
   try {
     const s = await post("/api/validate", { yaml: text });
+    $("engine").value = s.engine;
     $("summary").className = "note";
     $("summary").textContent = `✓ ${s.title}: ${s.shots} shots, ${s.characters.length} character(s), about ${s.seconds} s long, about ${s.minutes_estimate} min to render` + ($("hd").checked ? " (plus HD)" : "");
     return true;
@@ -242,6 +251,30 @@ async function validate() {
   }
 }
 $("hd").onchange = validate;
+// The script text is the only place the engine is stored: the dropdown edits `settings: engine:` in it.
+function setEngine(text, engine) {
+  const block = /^settings:[ \t]*(#.*)?\r?\n((?:[ \t]+.*(?:\r?\n|$)|[ \t]*\r?\n)*)/m.exec(text);
+  if (block) {
+    const body = block[2], old = /^([ \t]+)engine:.*$/m;
+    const indent = (/^([ \t]+)\S/m.exec(body) || [, "  "])[1];
+    const next = old.test(body) ? body.replace(old, `$1engine: ${engine}`) : `${indent}engine: ${engine}\n${body}`;
+    const at = block.index + block[0].length - body.length;
+    return text.slice(0, at) + next + text.slice(at + body.length);
+  }
+  if (/^settings:/m.test(text)) return null;      // written on one line: leave it to the user
+  return text.replace(/\s*$/, "\n") + `\nsettings:\n  engine: ${engine}\n`;
+}
+$("engine").onchange = async () => {
+  const engine = $("engine").value;
+  if (!$("yaml").value.trim()) return;
+  const text = setEngine($("yaml").value, engine);
+  if (text === null) {
+    await validate();
+    $("summary").className = "err"; $("summary").textContent = `Add "engine: ${engine}" to settings in the script yourself.`;
+    return;
+  }
+  $("yaml").value = text; validate();
+};
 function updateRenderBtn() {
   $("renderBtn").textContent = editing ? "Re-render (keeps finished steps)" : "Render cartoon";
   $("newBtn").classList.toggle("hidden", !editing);
